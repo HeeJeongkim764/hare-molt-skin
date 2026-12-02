@@ -1,0 +1,7 @@
+group_a	group_b	n_a	n_b	mean_p_distance
+boreal	boreal	17	17	0.004012
+boreal	jackrabbit-like	17	39	0.080373
+boreal	jackrabbit	17	5	0.077349
+jackrabbit-like	jackrabbit-like	39	39	0.003381
+jackrabbit-like	jackrabbit	39	5	0.01629
+jackrabbit	jackrabbit	5	5	0.005969

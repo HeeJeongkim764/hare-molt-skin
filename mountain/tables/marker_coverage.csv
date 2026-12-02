@@ -1,0 +1,7 @@
+﻿set,n_defined,n_found,genes_found,genes_missing
+melanocyte,7,7,"PMEL,MLANA,TYR,TYRP1,DCT,MITF,KIT",
+dermal_papilla,7,6,"CORIN,ALPL,LEF1,WIF1,CRABP1,PROM1",SOX2
+hair_shaft,7,7,"KRT31,KRT35,KRT85,KRT86,MSX2,HOXC13,FOXN1",
+inner_root_sheath,4,3,"KRT25,TCHH,GATA3",KRT27
+epidermis,6,4,"KRT5,KRT1,KRT10,IVL","KRT14,LOR"
+proliferation,5,4,"MKI67,TOP2A,CCNB1,CDK1",BIRC5
