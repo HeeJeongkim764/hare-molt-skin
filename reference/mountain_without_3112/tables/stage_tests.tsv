@@ -1,8 +1,0 @@
-feature	type	ss_between	p_stage	diff_W_minus_B	p_W_vs_B	n_permutations
-melanocyte	marker_set	0.575193	0.055556	0.619204	0.018519	216
-dermal_papilla	marker_set	0.738843	0.055556	0.305978	0.37963	216
-hair_shaft	marker_set	0.406774	0.444444	-0.426461	0.277778	216
-inner_root_sheath	marker_set	0.129645	0.861111	-0.266716	0.657407	216
-epidermis	marker_set	1.765118	0.083333	1.02671	0.027778	216
-proliferation	marker_set	2.106409	0.138889	-0.459355	0.490741	216
-ASIP	gene	3.390042	0.222222	-1.398067	0.083333	216
