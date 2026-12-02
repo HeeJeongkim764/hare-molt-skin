@@ -1,0 +1,3 @@
+name	label	data_dir	out_dir	season	early	mid	late	check_outlier
+snowshoe	Snowshoe hare, spring molt (white to brown)	data/processed	results	spring	W	I	B	no
+mountain	Mountain hare, autumn molt (brown to white)	data/processed_mountain	results/mountain	autumn	B	I	W	yes

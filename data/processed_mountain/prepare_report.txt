@@ -1,0 +1,6 @@
+RSEM 파일 12개: 3112_SKB_APT_rsem_results, 3112_SKM_APT_rsem_results, 3112_SKW_APT_rsem_results, 3113_SKB_APT_rsem_results, 3113_SKM_APT_rsem_results, 3113_SKW_APT_rsem_results, 3114_SKB_APT_rsem_results, 3114_SKM_APT_rsem_results, 3114_SKW_APT_rsem_results, 3116_SKB_APT_rsem_results, 3116_SKM_APT_rsem_results, 3116_SKW_APT_rsem_results
+주석: BLAST 최고 hit (앞 파일 우선) → BioMart 로 유전자 기호 변환
+  Lep_tim_into_OryCun2.0.blast: hit 있는 유전자 35386개, 새로 배정 33560개
+  Lep_tim_into_GRCm38.blast: hit 있는 유전자 30485개, 새로 배정 6204개
+기호가 붙은 유전자 단위: 32696/159769
+같은 기호 합산 후 유전자 수: 14059

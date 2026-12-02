@@ -38,8 +38,9 @@ RE_ENS_TX = re.compile(r"\bENS[A-Z]{0,6}T\d{11}\b")
 RE_ENS_PROT = re.compile(r"\bENS[A-Z]{0,6}P\d{11}\b")
 RE_TRINITY_SUFFIX = re.compile(r"_(seq|i)\d+$")
 STAGE_WORDS = {"W": "W", "WHITE": "W", "I": "I", "INT": "I", "INTER": "I", "INTERMEDIATE": "I",
-               "B": "B", "BROWN": "B"}
-INDIVIDUALS = set("ABCDE")
+               "MID": "I", "MIDDLE": "I", "B": "B", "BROWN": "B",
+               # 산토끼 Dryad 자료(Ferreira et al. 2020): SKB = 갈색, SKM = 중간(middle), SKW = 흰색
+               "SKB": "B", "SKM": "I", "SKW": "W"}
 
 
 # ---------------------------------------------------------------- RSEM 읽기
@@ -71,15 +72,26 @@ def read_rsem_dir(path):
 
 
 # ---------------------------------------------------------------- 샘플 정보
+GENERIC_TOKENS = {"RSEM", "OUT", "GENES", "GENE", "RESULTS", "LEP", "AME", "TIM", "LAM", "LT", "SAMPLE", "SKIN",
+                  "HARE", "MOLT", "MOULT", "STAGE", "SORTED", "BAM", "APT"}
+
+
+def _is_individual_token(t):
+    """개체 ID로 볼 수 있는 토큰: 한 글자(A–Z) 또는 숫자가 들어간 짧은 ID (예: H1, LT03, 7)."""
+    if t in GENERIC_TOKENS or t in STAGE_WORDS and len(t) > 1:
+        return False
+    return (len(t) == 1 and t.isalpha()) or (any(c.isdigit() for c in t) and len(t) <= 8)
+
+
 def parse_sample(name):
     """샘플 이름에서 (개체, 단계) 추정. 실패하면 (None, None)."""
     up = name.upper()
-    # 1) 구분자가 있으면 토큰으로: 단계는 뒤에서부터, 개체는 남은 토큰 중 한 글자 A–E
+    # 1) 구분자가 있으면 토큰으로: 단계는 뒤에서부터, 개체는 나머지 토큰 중 ID처럼 생긴 첫 토큰
     toks = [t for t in re.split(r"[^A-Z0-9]+", up) if t]
     if len(toks) >= 2:
         si = next((i for i in range(len(toks) - 1, -1, -1) if toks[i] in STAGE_WORDS), None)
         if si is not None:
-            ind = next((t for i, t in enumerate(toks) if i != si and t in INDIVIDUALS), None)
+            ind = next((t for i, t in enumerate(toks) if i != si and _is_individual_token(t)), None)
             if ind:
                 return ind, STAGE_WORDS[toks[si]]
     # 2) 붙어 있는 이름(예: LamAW, AW1)은 끝 또는 처음의 두 글자만 인정
@@ -102,15 +114,17 @@ def build_samples(names, samples_file, out_dir):
         return s[s["sample"].isin(names)][["sample", "individual", "stage"]].reset_index(drop=True)
     rows = [(n, *parse_sample(n)) for n in names]
     s = pd.DataFrame(rows, columns=["sample", "individual", "stage"])
-    design = s.dropna().groupby(["individual", "stage"]).size()
-    ok = (s.notna().all().all() and len(s) == 15 and len(design) == 15 and (design == 1).all())
+    ok = s.notna().all().all()
+    if ok:
+        tab = s.groupby(["individual", "stage"]).size().unstack(fill_value=0).reindex(columns=["W", "I", "B"], fill_value=0)
+        ok = len(tab) >= 2 and (tab == 1).all().all()
     if not ok:
         out_dir.mkdir(parents=True, exist_ok=True)
         tmpl = out_dir / "samples_template.tsv"
         s.fillna("").to_csv(tmpl, sep="\t", index=False)
-        sys.exit(f"샘플 이름에서 개체(A–E)/단계(W/I/B)를 확실히 읽지 못했습니다.\n"
+        sys.exit(f"샘플 이름에서 개체/단계(W/I/B)를 확실히 읽지 못했거나, 개체마다 W/I/B 가 하나씩 있지 않습니다.\n"
                  f"{tmpl} 의 individual, stage 열을 채운 뒤 --samples {tmpl} 로 다시 실행하세요.\n"
-                 f"(논문 Table S1 또는 SRA 메타데이터 SRR5468532–SRR5468561 참고)")
+                 f"(논문의 샘플 표 또는 SRA 메타데이터 참고)")
     return s
 
 
@@ -162,6 +176,45 @@ def fasta_annotation(path, t2g, g2s):
     return comp2ens
 
 
+def blast_annotation(paths, t2g, g2s, max_evalue=1e-5):
+    """BLAST 표(outfmt 6: qseqid sseqid ... evalue bitscore)들 → Trinity 유전자 ID → Ensembl 유전자 ID.
+    파일 순서가 우선순위(토끼 → 마우스). 각 파일에서 Trinity 유전자별 bitscore 최고 hit을 쓰고,
+    앞 파일에서 유전자 기호를 얻지 못한 유전자만 다음 파일로 채운다."""
+    comp2ens, stats = {}, []
+    for p in paths:
+        best, n_lines = {}, 0
+        with open(p, errors="replace") as f:
+            for line in f:
+                c = line.rstrip("\n").split("\t")
+                if len(c) < 12 or line.startswith("#"):
+                    continue
+                n_lines += 1
+                try:
+                    ev, bits = float(c[10]), float(c[11])
+                except ValueError:
+                    continue
+                if ev > max_evalue:
+                    continue
+                comp = RE_TRINITY_SUFFIX.sub("", c[0].split("|")[0])
+                if comp not in best or bits > best[comp][0]:
+                    best[comp] = (bits, c[1])
+        if n_lines == 0:
+            sys.exit(f"{p}: BLAST 표(탭 구분 12열, outfmt 6) 형식이 아닙니다. 첫 줄: {open(p).readline()[:200]}")
+        added = 0
+        for comp, (_, sid) in best.items():
+            if comp in comp2ens and comp2ens[comp] in g2s:
+                continue
+            m = RE_ENS_GENE.search(sid) or RE_ENS_PROT.search(sid) or RE_ENS_TX.search(sid)
+            if not m:
+                continue
+            ens = m.group(0) if RE_ENS_GENE.fullmatch(m.group(0)) else t2g.get(m.group(0))
+            if ens and (comp not in comp2ens or ens in g2s):
+                comp2ens[comp] = ens
+                added += 1
+        stats.append(f"{Path(p).name}: hit 있는 유전자 {len(best)}개, 새로 배정 {added}개")
+    return comp2ens, stats
+
+
 def annotate(gene_ids, args, report):
     g2s, t2g = load_biomart(args.biomart)
     if args.annotation:
@@ -175,6 +228,13 @@ def annotate(gene_ids, args, report):
         if not g2s:
             sys.exit("gene_id 가 Ensembl ID 입니다. --biomart 로 Ensembl BioMart 표(Gene stable ID, Gene name)를 주세요")
         return {g: g2s.get(g.split(".")[0]) for g in gene_ids}
+    if args.blast:
+        if not g2s:
+            sys.exit("BLAST 주석을 유전자 기호로 바꾸려면 --biomart 표(Protein stable ID 포함)가 필요합니다")
+        comp2ens, st = blast_annotation(args.blast, t2g, g2s)
+        report.append("주석: BLAST 최고 hit (앞 파일 우선) → BioMart 로 유전자 기호 변환")
+        report += [f"  {x}" for x in st]
+        return {g: g2s.get(comp2ens.get(g, "")) for g in gene_ids}
     if args.fasta:
         comp2ens = fasta_annotation(args.fasta, t2g, g2s)
         report.append(f"주석: FASTA 헤더에서 Trinity → Ensembl {len(comp2ens)}개 추출")
@@ -197,6 +257,7 @@ def main():
     src.add_argument("--tar", help="Lep_ame_RSEM.out.genes.results.tar")
     src.add_argument("--rsem-dir", help="tar 를 이미 푼 폴더")
     ap.add_argument("--fasta", help="Lep_ame_filtered_skin_transcriptome.fasta (선택)")
+    ap.add_argument("--blast", nargs="*", help="BLAST 표 (outfmt 6). 우선순위 순서로: 토끼 먼저, 마우스 다음")
     ap.add_argument("--biomart", nargs="*", help="Ensembl BioMart TSV (토끼, 마우스)")
     ap.add_argument("--annotation", help="직접 만든 gene_id<TAB>symbol 표 (선택)")
     ap.add_argument("--samples", help="sample, individual, stage 열을 가진 TSV (선택)")

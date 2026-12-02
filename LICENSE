@@ -20,5 +20,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Note: The expression data in data/processed/ are derived from Ferreira et al. (2017),
-Dryad doi:10.5061/dryad.7v1m1, and remain subject to Dryad's terms of reuse.
+Note: The expression data in data/processed/ and data/processed_mountain/ are derived from
+Ferreira et al. (2017), Dryad doi:10.5061/dryad.7v1m1, and Ferreira et al. (2020),
+Dryad doi:10.5061/dryad.x0k6djhfh, and remain subject to Dryad's terms of reuse.

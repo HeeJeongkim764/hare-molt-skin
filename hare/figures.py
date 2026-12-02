@@ -115,3 +115,40 @@ def asip_panels(asip_mat, inds, samples, adj, raw_test, path):
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
+
+
+def season_comparison(results, target, prolif, comp_rows, path):
+    """열 = 데이터셋, 행 = 어구티 / 세포분열 점수. x축은 털갈이 진행 순서, 점 색은 실제 털색 라벨."""
+    from .compare import PROGRESSION, reorder
+    n = len(results)
+    fig, axes = plt.subplots(2, n, figsize=(4.2 * n, 7.2), squeeze=False, sharex=False)
+    for j, ((name, label, prog, res), row) in enumerate(zip(results, comp_rows)):
+        inds = sorted(res["samples"]["individual"].unique())
+        mk = _ind_marker(res["samples"])
+        for i, (mat, ylab, key) in enumerate([(res["asip"], f"{target} log2 expression", target),
+                                              (res["score_mats"][prolif], f"{prolif} score", prolif)]):
+            ax = axes[i, j]
+            m = reorder(mat, prog)
+            m = m - m.mean(axis=1, keepdims=True)
+            x = np.arange(3)
+            for r_, ind in zip(m, inds):
+                ax.plot(x, r_, color="#b0b0b0", lw=1.2, zorder=1)
+                for k, p in enumerate(PROGRESSION):
+                    st = prog[p]
+                    ax.scatter(k, r_[k], color=STAGE_COLORS[st], marker=mk[ind], s=40, edgecolor="white", lw=1, zorder=3)
+            ax.plot(x, m.mean(axis=0), color=TEXT, lw=2, zorder=2)
+            ax.axhline(0, color=GRID, lw=0.8, zorder=0)
+            ax.set_xticks(x, [f"{p}\n({STAGE_NAMES[prog[p]]})" for p in PROGRESSION])
+            ax.set_xlim(-0.35, 2.35)
+            d = row[f"{key}_early_minus_late"]
+            pv = row[f"{key}_p_early_vs_late"]
+            ax.set_title((f"{label}\n" if i == 0 else "") + f"{key}: early − late = {d:.2f}, p = {pv:.4f}", fontsize=9.5)
+            if j == 0:
+                ax.set_ylabel(ylab + "\n(individual mean removed)")
+    handles = [plt.Line2D([], [], marker="o", ls="", color=STAGE_COLORS[s], ms=8, label=f"{STAGE_NAMES[s]} coat") for s in STAGES]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.03))
+    fig.suptitle("Aligned by molt progression: does ASIP follow the hair cycle (early) or the coat colour (white)?",
+                 y=1.0, fontsize=11, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
