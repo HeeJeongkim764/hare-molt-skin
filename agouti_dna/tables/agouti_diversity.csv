@@ -1,4 +1,0 @@
-﻿measure,estimate,jackknife_se,n_haplotypes,n_sites,n_blocks
-pi_within_brown,0.08782,0.012698,129,385,86
-pi_within_white,0.141986,0.011532,83,385,86
-dxy_brown_vs_white,0.559318,0.030949,212,385,86
