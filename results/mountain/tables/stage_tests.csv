@@ -1,0 +1,8 @@
+﻿feature,type,ss_between,p_stage,diff_W_minus_B,p_W_vs_B,n_permutations
+melanocyte,marker_set,0.05819,0.907407,0.170548,0.62037,1296
+dermal_papilla,marker_set,0.606199,0.013889,0.235304,0.350309,1296
+hair_shaft,marker_set,0.316039,0.939815,0.339232,0.592593,1296
+inner_root_sheath,marker_set,1.312138,0.652778,0.686998,0.410494,1296
+epidermis,marker_set,1.796954,0.013889,0.89953,0.00463,1296
+proliferation,marker_set,2.741279,0.125,-0.756241,0.200617,1296
+ASIP,gene,4.17482,0.055556,-1.426735,0.023148,1296
