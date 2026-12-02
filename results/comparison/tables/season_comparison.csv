@@ -1,0 +1,4 @@
+﻿dataset,label,n_individuals,early_stage,late_stage,ASIP_early_minus_late,ASIP_p_early_vs_late,ASIP_p_stage,ASIP_white_minus_brown,proliferation_early_minus_late,proliferation_p_early_vs_late,r_ASIP_proliferation,p_r_ASIP_proliferation,ASIP_effect_remaining_after_proliferation,n_permutations
+snowshoe,"Snowshoe hare, spring molt (white to brown)",5,W,B,2.331128,0.014403,0.02392,2.331128,1.056453,0.000257,0.638298,0.033436,0.276474,7776
+mountain,"Mountain hare, autumn molt (brown to white)",4,B,W,1.426735,0.023148,0.055556,-1.426735,0.756241,0.200617,0.55133,0.179012,0.473215,1296
+mountain_without_3112,"Mountain hare, autumn molt (brown to white), without hare 3112",3,B,W,1.398067,0.083333,0.222222,-1.398067,0.459355,0.490741,0.540805,0.310185,0.529017,216
